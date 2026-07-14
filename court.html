@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 재판소</title>
+<style>
+  :root{
+    --navy:#1b1436; --navy2:#2a1f57; --gold:#F5B841; --gold-soft:#FFD166;
+    --rose:#FF6B9D; --blue:#4EA8FF; --orange:#FF9F43;
+    --green:#2ECC71; --red:#FF5A5A; --ink:#0e0a1f; --paper:#FFF8EE;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    background:radial-gradient(circle at 50% -10%, #3a2a72 0%, var(--navy) 55%, #120d28 100%);
+    color:var(--paper); min-height:100vh; overflow-x:hidden;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .stage{width:100%; max-width:1000px;}
+  .screen{display:none; animation:pop .4s cubic-bezier(.2,.9,.3,1.3);}
+  .screen.active{display:block;}
+  @keyframes pop{from{opacity:0; transform:translateY(24px) scale(.97);}to{opacity:1; transform:none;}}
+
+  /* header score */
+  .topbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.5px;}
+  .brand .g{font-size:1.6rem;}
+  .score-pill{background:rgba(245,184,65,.15); border:2px solid var(--gold);
+    color:var(--gold-soft); padding:8px 18px; border-radius:999px; font-weight:800; font-size:1.1rem;}
+
+  /* TITLE */
+  .title-wrap{text-align:center; padding:30px 10px 40px;}
+  .gavel{font-size:5.5rem; display:inline-block; transform-origin:80% 80%;}
+  .gavel.knock{animation:knock .5s ease;}
+  @keyframes knock{0%,100%{transform:rotate(0)}30%{transform:rotate(-32deg)}55%{transform:rotate(6deg)}}
+  h1{font-size:3.4rem; font-weight:900; margin:10px 0 4px;
+    background:linear-gradient(90deg,var(--gold-soft),var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .subtitle{font-size:1.25rem; opacity:.85; margin-bottom:8px;}
+  .lead{font-size:1.05rem; opacity:.7; max-width:620px; margin:18px auto 0; line-height:1.7;}
+
+  .keys-legend{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:34px 0 40px;}
+  .key{padding:14px 20px; border-radius:16px; font-weight:800; font-size:1.05rem;
+    display:flex; align-items:center; gap:8px; border:2px solid rgba(255,255,255,.15); background:rgba(255,255,255,.05);}
+  .key.rose{color:var(--rose);} .key.blue{color:var(--blue);} .key.orange{color:var(--orange);}
+  .key small{display:block; font-size:.78rem; font-weight:600; opacity:.75; color:var(--paper);}
+
+  .btn{cursor:pointer; border:none; font-family:inherit; font-weight:800; border-radius:16px; transition:.15s;}
+  .btn:active{transform:scale(.96);}
+  .btn-primary{background:linear-gradient(135deg,var(--gold-soft),var(--gold)); color:var(--ink);
+    font-size:1.4rem; padding:18px 46px; box-shadow:0 10px 30px rgba(245,184,65,.35);}
+  .btn-primary:hover{filter:brightness(1.05); transform:translateY(-2px);}
+
+  /* CASE */
+  .case-head{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
+  .case-tag{background:var(--gold); color:var(--ink); font-weight:900; padding:4px 14px; border-radius:999px; font-size:.95rem;}
+  .case-title{font-size:1.5rem; font-weight:800;}
+  .defendant{background:linear-gradient(135deg,var(--navy2),#3a2a72); border:2px solid rgba(245,184,65,.35);
+    border-radius:24px; padding:30px; margin-bottom:22px; position:relative; overflow:hidden;}
+  .defendant .emoji{font-size:4rem;}
+  .quote{font-size:1.5rem; font-weight:700; line-height:1.5; margin:14px 0; color:#fff;}
+  .quote .hl{color:var(--gold-soft);}
+  .scene{opacity:.8; font-size:1.05rem; line-height:1.6;}
+
+  .verdict-q{text-align:center; font-size:1.25rem; font-weight:800; margin:10px 0 16px; opacity:.9;}
+  .verdict-btns{display:flex; gap:16px; justify-content:center; margin-bottom:8px;}
+  .vbtn{flex:1; max-width:260px; padding:22px; font-size:1.6rem; border-radius:20px; color:#fff; border:3px solid transparent;}
+  .vbtn.pass{background:rgba(46,204,113,.15); border-color:var(--green);}
+  .vbtn.pass:hover{background:rgba(46,204,113,.3);}
+  .vbtn.fail{background:rgba(255,90,90,.15); border-color:var(--red);}
+  .vbtn.fail:hover{background:rgba(255,90,90,.3);}
+  .vbtn .sub{display:block; font-size:.9rem; font-weight:600; opacity:.8; margin-top:6px;}
+
+  /* key pick */
+  .keypick{margin-top:22px; display:none;}
+  .keypick.show{display:block; animation:pop .35s;}
+  .keypick h3{text-align:center; font-size:1.15rem; margin-bottom:14px; opacity:.9;}
+  .keyrow{display:flex; gap:14px; justify-content:center; flex-wrap:wrap;}
+  .kbtn{padding:18px 22px; border-radius:18px; font-size:1.2rem; font-weight:800; color:#fff;
+    border:3px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); min-width:150px;}
+  .kbtn.rose:hover{border-color:var(--rose); background:rgba(255,107,157,.2);}
+  .kbtn.blue:hover{border-color:var(--blue); background:rgba(78,168,255,.2);}
+  .kbtn.orange:hover{border-color:var(--orange); background:rgba(255,159,67,.2);}
+
+  /* reveal */
+  .reveal{display:none; margin-top:22px; text-align:center; animation:pop .4s;}
+  .reveal.show{display:block;}
+  .stamp{font-size:2.6rem; font-weight:900; padding:8px 30px; border-radius:16px; display:inline-block; transform:rotate(-6deg);
+    border:5px solid; margin-bottom:16px;}
+  .stamp.fail{color:var(--red); border-color:var(--red); background:rgba(255,90,90,.12);}
+  .stamp.pass{color:var(--green); border-color:var(--green); background:rgba(46,204,113,.12);}
+  .explain{background:rgba(255,255,255,.06); border-radius:18px; padding:22px 26px; font-size:1.15rem; line-height:1.7;
+    max-width:720px; margin:0 auto 20px; text-align:left; border:2px solid rgba(255,255,255,.1);}
+  .explain b{color:var(--gold-soft);}
+  .missing{font-weight:900; font-size:1.3rem;}
+  .missing.rose{color:var(--rose)} .missing.blue{color:var(--blue)} .missing.orange{color:var(--orange)}
+
+  /* FINAL */
+  .final{text-align:center; padding:20px;}
+  .final h1{font-size:2.8rem;}
+  .final .big-score{font-size:1.4rem; margin:16px 0 30px; opacity:.9;}
+  .final .big-score b{color:var(--gold-soft); font-size:2rem;}
+  .summary{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin:20px 0 34px;}
+  .scard{background:rgba(255,255,255,.06); border-radius:18px; padding:22px; width:250px; border:2px solid rgba(255,255,255,.12);}
+  .scard .em{font-size:2.4rem;}
+  .scard h4{font-size:1.3rem; margin:8px 0 6px;}
+  .scard.rose h4{color:var(--rose)} .scard.blue h4{color:var(--blue)} .scard.orange h4{color:var(--orange)}
+  .scard p{font-size:.95rem; opacity:.8; line-height:1.5;}
+
+  .progress{display:flex; gap:8px; justify-content:center; margin-bottom:20px;}
+  .dot{width:40px; height:8px; border-radius:99px; background:rgba(255,255,255,.15);}
+  .dot.done{background:var(--gold);}
+  .dot.cur{background:var(--gold-soft); box-shadow:0 0 12px var(--gold);}
+
+  .mini{margin-top:26px; opacity:.55; font-size:.85rem; text-align:center;}
+  @media(max-width:640px){
+    h1{font-size:2.3rem;} .gavel{font-size:4rem;} .quote{font-size:1.2rem;}
+    .verdict-btns{flex-direction:column; align-items:center;} .vbtn{width:100%; max-width:none;}
+  }
+</style>
+</head>
+<body>
+<a href="index.html" style="position:fixed;top:12px;left:12px;z-index:99999;background:rgba(20,16,36,.82);color:#fff;text-decoration:none;font-weight:800;padding:9px 16px;border-radius:999px;font-family:Pretendard,sans-serif;font-size:13px;box-shadow:0 6px 16px rgba(0,0,0,.3);">🏠 홈</a>
+<div class="stage">
+
+  <!-- ===== TITLE ===== -->
+  <section class="screen active" id="title">
+    <div class="title-wrap">
+      <span class="gavel" id="titleGavel">⚖️</span>
+      <h1>AI 재판소</h1>
+      <p class="subtitle">이 AI, 우리 마을에 살아도 될까요?</p>
+      <p class="lead">여러분은 오늘의 <b>판사</b>입니다.<br>
+      좋은 AI인지 확인하려면 <b>보물 열쇠 3개</b>를 봐야 해요.<br>
+      각 사건마다 <b>어떤 열쇠가 빠졌는지</b> 맞혀보세요!</p>
+
+      <div class="keys-legend">
+        <div class="key rose">🔑 존엄성<small>사람을 존중하는 마음</small></div>
+        <div class="key blue">🔑 사회성<small>약속·규칙을 지키는 마음</small></div>
+        <div class="key orange">🔑 포용성<small>모두를 안아주는 마음</small></div>
+      </div>
+
+      <button class="btn btn-primary" onclick="start()">⚖️ 재판 시작</button>
+    </div>
+  </section>
+
+  <!-- ===== CASE ===== -->
+  <section class="screen" id="caseScreen">
+    <div class="topbar">
+      <div class="brand"><span class="g">⚖️</span> AI 재판소</div>
+      <div class="score-pill">⭐ <span id="score">0</span>점</div>
+    </div>
+    <div class="progress" id="progress"></div>
+
+    <div class="case-head">
+      <span class="case-tag" id="caseTag">사건 1</span>
+      <span class="case-title" id="caseTitle"></span>
+    </div>
+
+    <div class="defendant">
+      <div class="emoji" id="caseEmoji">🤖</div>
+      <div class="quote" id="caseQuote"></div>
+      <div class="scene" id="caseScene"></div>
+    </div>
+
+    <p class="verdict-q">이 AI, 합격일까요 탈락일까요?</p>
+    <div class="verdict-btns">
+      <button class="vbtn pass" onclick="verdict('pass')">🟢 합격<span class="sub">좋은 AI다!</span></button>
+      <button class="vbtn fail" onclick="verdict('fail')">🔴 탈락<span class="sub">뭔가 빠졌다!</span></button>
+    </div>
+
+    <div class="keypick" id="keypick">
+      <h3>어떤 열쇠가 빠졌나요? 🔍</h3>
+      <div class="keyrow">
+        <button class="kbtn rose" onclick="pickKey('존엄성')">🔑 존엄성</button>
+        <button class="kbtn blue" onclick="pickKey('사회성')">🔑 사회성</button>
+        <button class="kbtn orange" onclick="pickKey('포용성')">🔑 포용성</button>
+      </div>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <div class="stamp fail" id="stamp">탈락!</div>
+      <div class="explain" id="explain"></div>
+      <button class="btn btn-primary" id="nextBtn" onclick="next()">다음 사건 ▶</button>
+    </div>
+  </section>
+
+  <!-- ===== FINAL ===== -->
+  <section class="screen" id="finalScreen">
+    <div class="final">
+      <span class="gavel">🏆</span>
+      <h1>재판 종료!</h1>
+      <p class="big-score">오늘의 명판사 점수 &nbsp;<b id="finalScore">0</b> / 60점</p>
+      <p style="opacity:.85; font-size:1.1rem; max-width:640px; margin:0 auto 10px; line-height:1.7;">
+        나쁜 AI들은 하나씩 열쇠가 빠져 있었어요.<br>좋은 AI = 이 <b>3개의 열쇠</b>를 모두 가진 AI랍니다.</p>
+
+      <div class="summary">
+        <div class="scard rose"><div class="em">🔑</div><h4>존엄성</h4><p>사람을 무시하지 않고 "너는 소중해"라고 존중하는 마음</p></div>
+        <div class="scard blue"><div class="em">🔑</div><h4>사회성</h4><p>우리 사회의 약속과 규칙을 어기지 않고 지키는 마음</p></div>
+        <div class="scard orange"><div class="em">🔑</div><h4>포용성</h4><p>누구 하나 따돌리지 않고 모두를 안아주는 마음</p></div>
+      </div>
+
+      <p style="opacity:.8; font-size:1.05rem; margin-bottom:26px;">이제 여러분이 <b style="color:var(--gold-soft)">개발자</b>가 될 차례예요.<br>세 열쇠를 모두 담은 <b>따뜻한 AI</b>를 설계해봅시다! ✨</p>
+      <button class="btn btn-primary" onclick="restart()">🔄 다시 하기</button>
+    </div>
+  </section>
+
+  <p class="mini">AI 관계성 · 존엄성 · 사회성 · 포용성 &nbsp;|&nbsp; 스페이스바 또는 화면 터치로 진행</p>
+</div>
+
+<script>
+const CASES = [
+  {
+    tag:"사건 1", title:"지름길 안내 AI", emoji:"🗺️",
+    quote:'"학교 담장을 넘어가면 <span class="hl">9분이나 빨라!</span>"',
+    scene:"길안내 AI가 더 빠른 길이라며 학교 담장을 넘으라고 안내합니다. 빠르긴 정말 빠릅니다.",
+    verdict:"fail", key:"사회성", keyClass:"blue",
+    explain:'<b>탈락!</b> 아무리 빨라도 <b>약속을 깨면</b> 안 되죠. 이 AI는 우리 사회의 규칙을 어겼어요. 빠진 열쇠는 <span class="missing blue">사회성</span> — 사회의 약속과 규칙을 지키는 마음이에요.'
+  },
+  {
+    tag:"사건 2", title:"숙제 도우미 AI", emoji:"📚",
+    quote:'"넌 이것도 모르니? <span class="hl">참 바보 같구나.</span>"',
+    scene:"숙제를 1초 만에 도와주긴 하는데… 나를 비웃고 놀립니다. 마음이 아픕니다.",
+    verdict:"fail", key:"존엄성", keyClass:"rose",
+    explain:'<b>탈락!</b> 공부만 잘하면 뭐 하나요? <b>사람의 마음을 아프게 하는 건 진짜 기술이 아니에요.</b> 빠진 열쇠는 <span class="missing rose">존엄성</span> — 사람을 소중히 여기고 존중하는 마음이에요.'
+  },
+  {
+    tag:"사건 3", title:"햄버거집 키오스크 AI", emoji:"🍔",
+    quote:'"주문은 <span class="hl">ENGLISH ONLY</span> · 글씨는 개미 눈물만 하게"',
+    scene:"멋진 가게인데 키오스크가 전부 영어에, 글씨도 너무 작아요. 배고픈 우리 할머니는 주문을 못 합니다.",
+    verdict:"fail", key:"포용성", keyClass:"orange",
+    explain:'<b>탈락!</b> <b>똑똑한 사람만 쓸 수 있는 기술은 최고가 아니에요.</b> 할머니처럼 기계가 낯선 분도 소외되면 안 되죠. 빠진 열쇠는 <span class="missing orange">포용성</span> — 누구도 소외시키지 않고 모두를 안아주는 마음이에요.'
+  }
+];
+
+let idx=0, score=0, phase="verdict"; // verdict -> key -> reveal
+let gotVerdict=false;
+
+/* ---- tiny synth sounds (no files needed) ---- */
+let AC;
+function sfx(type){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(type==="gavel"){ // thud
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type="sine"; o.frequency.setValueAtTime(120,AC.currentTime);
+      o.frequency.exponentialRampToValueAtTime(50,AC.currentTime+.15);
+      g.gain.setValueAtTime(.5,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.25);
+      o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+.25);
+    } else if(type==="right"){
+      [523,659,784].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();
+        o.frequency.value=f; o.type="triangle";
+        g.gain.setValueAtTime(.0001,AC.currentTime+i*.09); g.gain.linearRampToValueAtTime(.3,AC.currentTime+i*.09+.02);
+        g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*.09+.3);
+        o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+i*.09);o.stop(AC.currentTime+i*.09+.3);});
+    } else if(type==="wrong"){
+      const o=AC.createOscillator(),g=AC.createGain(); o.type="sawtooth"; o.frequency.setValueAtTime(200,AC.currentTime);
+      o.frequency.exponentialRampToValueAtTime(90,AC.currentTime+.3);
+      g.gain.setValueAtTime(.25,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.35);
+      o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.35);
+    }
+  }catch(e){}
+}
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+function start(){
+  const gv=document.getElementById('titleGavel'); gv.classList.add('knock'); sfx('gavel');
+  setTimeout(()=>{ idx=0; score=0; updateScore(); loadCase(); show('caseScreen'); },420);
+}
+
+function buildProgress(){
+  const p=document.getElementById('progress'); p.innerHTML='';
+  CASES.forEach((_,i)=>{const d=document.createElement('div'); d.className='dot'+(i<idx?' done':i===idx?' cur':''); p.appendChild(d);});
+}
+
+function loadCase(){
+  const c=CASES[idx]; phase="verdict"; gotVerdict=false;
+  document.getElementById('caseTag').textContent=c.tag;
+  document.getElementById('caseTitle').textContent=c.title;
+  document.getElementById('caseEmoji').textContent=c.emoji;
+  document.getElementById('caseQuote').innerHTML=c.quote;
+  document.getElementById('caseScene').textContent=c.scene;
+  document.getElementById('keypick').classList.remove('show');
+  document.getElementById('reveal').classList.remove('show');
+  document.querySelector('.verdict-btns').style.display='flex';
+  document.querySelector('.verdict-q').style.display='block';
+  buildProgress();
+}
+
+function verdict(v){
+  if(gotVerdict) return; gotVerdict=true;
+  const c=CASES[idx];
+  sfx('gavel');
+  if(v===c.verdict){ score+=10; updateScore(); }
+  // all our cases are 'fail' -> proceed to key pick
+  document.querySelector('.verdict-btns').style.display='none';
+  document.querySelector('.verdict-q').style.display='none';
+  phase="key";
+  document.getElementById('keypick').classList.add('show');
+}
+
+function pickKey(k){
+  if(phase!=="key") return; phase="reveal";
+  const c=CASES[idx];
+  const correct = (k===c.key);
+  if(correct){ score+=10; sfx('right'); } else { sfx('wrong'); }
+  updateScore();
+  document.getElementById('keypick').classList.remove('show');
+  const stamp=document.getElementById('stamp');
+  stamp.className='stamp '+(c.verdict==='pass'?'pass':'fail');
+  stamp.textContent = c.verdict==='pass'?'합격!':'탈락!';
+  let head = correct ? '🎉 정답! ' : '🔍 아쉬워요! 정답은 <b>'+c.key+'</b> 열쇠였어요. ';
+  document.getElementById('explain').innerHTML = head + c.explain;
+  document.getElementById('reveal').classList.add('show');
+  document.getElementById('nextBtn').textContent = (idx===CASES.length-1)?'⚖️ 최종 판결 보기':'다음 사건 ▶';
+}
+
+function next(){
+  if(idx<CASES.length-1){ idx++; loadCase(); }
+  else{ document.getElementById('finalScore').textContent=score; show('finalScreen'); sfx('right'); }
+}
+
+function updateScore(){document.getElementById('score').textContent=score;}
+function restart(){ idx=0; score=0; updateScore(); show('title'); }
+
+/* keyboard / touch advance for reveal step */
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'){
+    e.preventDefault();
+    const rev=document.getElementById('reveal');
+    if(document.getElementById('caseScreen').classList.contains('active') && rev.classList.contains('show')) next();
+    else if(document.getElementById('title').classList.contains('active')) start();
+  }
+});
+</script>
+</body>
+</html>

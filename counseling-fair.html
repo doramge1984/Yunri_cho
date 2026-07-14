@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>상담 박람회 · 활동지 2-1 / 2-2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{
+  --g:#12A150; --g-deep:#0B7A3B; --g-dark:#123B26; --g-tint:#D7F2E2; --g-paper:#F1FBF5;
+  --ink:#183227; --ink-soft:#5c6f64; --line:#cfe8d8; --page:#EAF6EF; --gold:#F5B841;
+  --shadow:0 14px 40px rgba(18,60,38,.14); --radius:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  background:radial-gradient(circle at 50% -20%,#dff3e7,var(--page) 60%);color:var(--ink);min-height:100vh;line-height:1.6;}
+h1,h2,h3,h4{line-height:1.25;font-weight:900;letter-spacing:-.02em;}
+.wrap{max-width:840px;margin:0 auto;padding:0 20px;}
+
+.top{padding:24px 0 4px;text-align:center;}
+.top .kicker{display:inline-flex;align-items:center;gap:8px;background:var(--g-deep);color:#fff;font-weight:800;font-size:.85rem;padding:6px 16px;border-radius:999px;}
+.top h1{font-size:clamp(1.7rem,5vw,2.3rem);color:var(--g-dark);margin:10px 0 2px;}
+.top p{color:var(--ink-soft);font-weight:600;}
+
+/* 모둠 header */
+.teambar{max-width:840px;margin:14px auto 0;padding:0 20px;display:flex;gap:10px;flex-wrap:wrap;}
+.teambar .tf{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 12px;flex:1;min-width:180px;}
+.teambar .tf label{font-weight:800;color:var(--g-deep);white-space:nowrap;}
+.teambar .tf input{border:none;outline:none;font-family:inherit;font-size:1rem;flex:1;min-width:60px;background:transparent;color:var(--ink);}
+
+.stepper{display:flex;gap:8px;max-width:840px;margin:16px auto 0;padding:0 20px;}
+.stp{flex:1;text-align:center;}
+.stp .bar{height:8px;border-radius:99px;background:#cfe6d8;transition:.3s;}
+.stp.active .bar,.stp.done .bar{background:var(--g);}
+.stp .lb{font-size:.76rem;font-weight:800;color:var(--ink-soft);margin-top:6px;}
+.stp.active .lb{color:var(--g-deep);}
+@media(max-width:560px){.stp .lb{font-size:.62rem;}}
+
+.panel{display:none;animation:fade .4s ease;}
+.panel.on{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;margin:22px 0;}
+.card .eyebrow{font-size:.82rem;font-weight:800;letter-spacing:.05em;color:var(--g-deep);}
+.card h2{font-size:1.5rem;color:var(--g-dark);margin:4px 0 4px;}
+.card .desc{color:var(--ink-soft);font-weight:600;margin-bottom:6px;}
+
+/* card draw */
+.deck-stage{text-align:center;padding:14px 0 6px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.deck{position:relative;height:200px;width:150px;margin:6px auto 16px;}
+.deck .back{position:absolute;inset:0;border-radius:18px;background:repeating-linear-gradient(45deg,#0f8f47,#0f8f47 10px,#12A150 10px,#12A150 20px);border:3px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.18);display:grid;place-items:center;color:#fff;font-size:2.4rem;}
+.deck .back:nth-child(1){transform:rotate(-9deg) translateX(-16px);}
+.deck .back:nth-child(2){transform:rotate(-3deg) translateX(-6px);}
+.deck .back:nth-child(3){transform:rotate(3deg) translateX(6px);}
+.deck .back:nth-child(4){transform:rotate(9deg) translateX(16px);}
+.deck.shuffling .back{animation:shuffle .5s ease;}
+@keyframes shuffle{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-16px) rotate(6deg);}}
+.drawn{width:300px;max-width:100%;margin:0 auto;perspective:1200px;}
+.flip{position:relative;width:100%;min-height:230px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.8,.3,1);}
+.flip.show{transform:rotateY(180deg);}
+.face{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;display:grid;place-items:center;padding:22px;text-align:center;}
+.face.front{background:repeating-linear-gradient(45deg,#0f8f47,#0f8f47 10px,#12A150 10px,#12A150 20px);color:#fff;font-size:2.8rem;border:3px solid #fff;box-shadow:var(--shadow);}
+.face.back{background:#fff;border:3px solid var(--g);transform:rotateY(180deg);box-shadow:var(--shadow);}
+.face.back .n{position:absolute;top:10px;left:12px;background:var(--g);color:#fff;font-weight:900;padding:3px 10px;border-radius:8px;font-size:.8rem;}
+.face.back .topic-txt{font-size:1.05rem;font-weight:700;color:var(--g-dark);line-height:1.5;}
+.face.back .em{position:absolute;bottom:8px;right:12px;font-size:1.3rem;}
+
+.btn{cursor:pointer;border:none;font-family:inherit;font-weight:800;border-radius:14px;transition:.15s;}
+.btn:active{transform:scale(.97);}
+.btn-g{background:linear-gradient(135deg,#2FC26E,var(--g-deep));color:#fff;padding:14px 32px;font-size:1.08rem;box-shadow:0 10px 24px rgba(11,122,59,.3);}
+.btn-g:hover{filter:brightness(1.05);transform:translateY(-2px);}
+.btn-ghost{background:#fff;color:var(--g-deep);border:2px solid var(--line);padding:12px 20px;}
+.btn-ghost:hover{border-color:var(--g);}
+.draw-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;}
+.custom-topic{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);}
+.custom-topic label{font-weight:700;color:var(--ink-soft);font-size:.9rem;display:block;margin-bottom:6px;}
+.bcat{font-weight:800;color:var(--g-deep);font-size:.85rem;margin:12px 0 6px;}
+.bchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px;}
+.bchip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:.9rem;font-weight:600;color:var(--ink);cursor:pointer;transition:.12s;text-align:left;}
+.bchip:hover{border-color:var(--g);}
+.bchip.sel{border-color:var(--g);background:var(--g-tint);color:var(--g-dark);font-weight:800;}
+
+/* topic banner */
+.topic-banner{display:flex;align-items:flex-start;gap:12px;background:var(--g-tint);border-radius:14px;padding:12px 18px;margin-bottom:16px;}
+.topic-banner .ic{font-size:1.3rem;}
+.topic-banner .l{font-size:.72rem;font-weight:800;color:var(--g-deep);letter-spacing:.04em;}
+.topic-banner .t{font-weight:700;color:var(--g-dark);}
+
+/* form bits */
+.rowline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;}
+.timebox{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--g-dark);}
+.timebox input{width:64px;text-align:center;border:2px solid var(--line);border-radius:10px;padding:6px;font-family:inherit;font-size:1rem;}
+.field{margin-top:14px;}
+.field label{display:block;font-weight:800;color:var(--g-dark);margin-bottom:6px;}
+.field .q{font-weight:800;color:var(--g-dark);}
+.field .hint{font-weight:600;color:var(--ink-soft);font-size:.88rem;}
+textarea.tin,input.tin{width:100%;font-family:inherit;font-size:1.02rem;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:11px 14px;background:#fff;transition:.15s;}
+textarea.tin:focus,input.tin:focus{outline:none;border-color:var(--g);}
+textarea.tin{resize:vertical;min-height:120px;line-height:1.7;overflow:hidden;}
+textarea.tin.big{min-height:170px;}
+.result-box{background:var(--g-paper);border-radius:12px;padding:14px 16px;margin-top:6px;}
+.result-box .rh{font-weight:800;color:var(--g-deep);margin-bottom:4px;}
+.result-box .rh small{font-weight:600;color:var(--ink-soft);}
+
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;vertical-align:middle;}
+.seg button{border:none;background:#fff;padding:6px 16px;font-weight:800;cursor:pointer;font-family:inherit;color:var(--ink-soft);}
+.seg button.on-y{background:#2ECC71;color:#fff;} .seg button.on-n{background:#FF5A5A;color:#fff;} .seg button.on-m{background:var(--gold);color:#3a2a00;}
+
+.qblock{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
+.qblock .qt{font-weight:800;color:var(--g-dark);}
+.qblock .qt .tag{color:var(--g-deep);}
+
+/* guide 2-2 */
+.guide .gline{background:var(--g-paper);border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700;color:var(--g-dark);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;}
+.guide .gline input{flex:1;min-width:120px;border:2px solid var(--line);border-radius:10px;padding:7px 10px;font-family:inherit;font-size:1rem;}
+.keys-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px;}
+@media(max-width:560px){.keys-legend{grid-template-columns:1fr;}}
+.kl{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;}
+.kl b{color:var(--g-deep);} .kl p{font-size:.85rem;color:var(--ink-soft);margin-top:4px;}
+
+.navbtns{display:flex;justify-content:space-between;align-items:center;margin:8px 0 36px;gap:12px;}
+.pdfbar{background:var(--g-dark);border-radius:18px;padding:24px;color:#fff;text-align:center;margin-top:8px;}
+.pdfbar h3{color:#fff;font-size:1.3rem;}
+.pdfbar p{color:rgba(255,255,255,.82);font-size:.95rem;margin:6px 0 14px;}
+.btn-pdf{background:#fff;color:var(--g-dark);padding:15px 34px;font-size:1.15rem;box-shadow:0 8px 22px rgba(0,0,0,.25);}
+.btn-pdf:hover{background:#f2fff7;}
+.pdfnote{font-size:.82rem;color:rgba(255,255,255,.6);margin-top:10px;}
+.ai-links{margin:14px 0 4px;background:#f4faf6;border:1px solid #cfe8d8;border-radius:14px;padding:14px 16px;}
+.ai-links-label{font-weight:800;color:#123B26;font-size:.95rem;margin-bottom:10px;}
+.ai-links-row{display:flex;flex-wrap:wrap;gap:10px;}
+.ailink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#fff;font-weight:800;padding:10px 18px;border-radius:999px;font-size:.95rem;transition:.15s;box-shadow:0 4px 12px rgba(0,0,0,.12);}
+.ailink:hover{transform:translateY(-2px);filter:brightness(1.06);}
+.ailink.gemini{background:linear-gradient(135deg,#4285F4,#9B72CB);}
+.ailink.gpt{background:#10A37F;}
+.ailink.claude{background:#D97757;}
+.ailink.wrtn{background:#4E3BC0;}
+.ai-links-tip{margin-top:10px;font-size:.85rem;color:#5c6f64;font-weight:600;}
+
+#pdfStage{position:fixed;left:-9999px;top:0;width:794px;background:#fff;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(140%);background:var(--ink);color:#fff;padding:14px 22px;border-radius:14px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:200;transition:.3s;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.foot{text-align:center;padding:18px;color:var(--ink-soft);font-size:.82rem;}
+@media(prefers-reduced-motion:reduce){.flip{transition:none;}.deck.shuffling .back{animation:none;}.panel{animation:none;}}
+</style>
+</head>
+<body>
+<a href="index.html" style="position:fixed;top:12px;left:12px;z-index:99999;background:rgba(20,16,36,.82);color:#fff;text-decoration:none;font-weight:800;padding:9px 16px;border-radius:999px;font-family:Pretendard,sans-serif;font-size:13px;box-shadow:0 6px 16px rgba(0,0,0,.3);">🏠 홈</a>
+
+<div class="top">
+  <span class="kicker">🔍 활동지 2-1 · 2차시 주도성</span>
+  <h1>상담 박람회</h1>
+  <p>다양한 상담 주제 중 하나를 뽑아 <b>AI와 친구에게 각각</b> 상담을 받아보세요!</p>
+</div>
+
+<div class="teambar">
+  <div class="tf"><label>모둠명</label><input id="team" placeholder="모둠 이름"></div>
+  <div class="tf"><label>모둠원</label><input id="members" placeholder="모둠원 이름"></div>
+</div>
+
+<div class="stepper" id="stepper">
+  <div class="stp"><div class="bar"></div><div class="lb">① 카드 뽑기</div></div>
+  <div class="stp"><div class="bar"></div><div class="lb">② AI 상담</div></div>
+  <div class="stp"><div class="bar"></div><div class="lb">③ 친구 상담</div></div>
+  <div class="stp"><div class="bar"></div><div class="lb">④ 비교 · 가이드</div></div>
+</div>
+
+<div class="wrap">
+
+  <!-- ===== STEP 1: 카드 뽑기 ===== -->
+  <section class="panel on" id="p1">
+    <div class="card">
+      <div class="eyebrow">STEP 1</div>
+      <h2>상담 주제 카드를 뽑아요 🎴</h2>
+      <p class="desc">덱을 섞고 카드를 한 장 뽑으면 오늘의 고민이 정해져요. (부록 상담주제 카드 1~4)</p>
+      <div class="deck-stage">
+        <div id="deckWrap">
+          <div class="deck" id="deck"><div class="back">🎴</div><div class="back">🎴</div><div class="back">🎴</div><div class="back">🎴</div></div>
+          <button class="btn btn-g" id="drawBtn" onclick="draw()">🔀 카드 섞고 뽑기</button>
+        </div>
+        <div id="drawnWrap" style="display:none;">
+          <div class="drawn"><div class="flip" id="flip">
+            <div class="face front">🎴</div>
+            <div class="face back"><span class="n" id="cardNum">카드 1</span><span class="topic-txt" id="cardTopic"></span><span class="em">💬</span></div>
+          </div></div>
+          <div class="draw-actions"><button class="btn btn-ghost" onclick="draw()">🔁 다시 뽑기</button></div>
+        </div>
+      </div>
+      <div class="draw-actions" style="margin-top:2px;">
+        <button class="btn btn-ghost" onclick="toggleBrowse()">🔎 목록에서 직접 고르기</button>
+      </div>
+      <div id="browse" style="display:none;margin-top:14px;text-align:left;"></div>
+      <div class="custom-topic">
+        <label>또는 나만의 고민을 직접 정할래요</label>
+        <input class="tin" id="customTopic" placeholder="내 고민을 직접 적어보세요" oninput="onCustom()" onchange="onCustom()">
+      </div>
+    </div>
+    <div class="navbtns"><span></span><button class="btn btn-g" onclick="go(2)">다음 → AI와 상담하기</button></div>
+  </section>
+
+  <!-- ===== STEP 2: AI와 상담하기 (활동지 2-1 STEP 1) ===== -->
+  <section class="panel" id="p2">
+    <div class="card">
+      <div class="eyebrow">STEP 1 · 활동지 2-1</div>
+      <h2>🤖 AI와 상담하기</h2>
+      <div class="topic-banner"><span class="ic">🎴</span><span><span class="l topicNum">상담주제</span><br><span class="t topicShow">—</span></span></div>
+      <div class="ai-links">
+        <div class="ai-links-label">🤖 AI 사이트 열기 <span style="font-weight:600;">(새 탭에서 열려요)</span></div>
+        <div class="ai-links-row">
+          <a class="ailink gemini" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">✦ Gemini</a>
+          <a class="ailink gpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">⬡ ChatGPT</a>
+          <a class="ailink claude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">✳ Claude</a>
+          <a class="ailink wrtn" href="https://wrtn.ai/" target="_blank" rel="noopener noreferrer">뤼튼</a>
+        </div>
+        <div class="ai-links-tip">💡 새 탭에서 상담한 뒤, 이 탭으로 돌아와 결과를 적어요. (일부 사이트는 로그인·나이 안내가 있을 수 있어요.)</div>
+      </div>
+      <div class="rowline"><div class="timebox">대화시간: <input id="ai_time" type="number" min="0" placeholder="0"> 분</div></div>
+
+      <div class="result-box">
+        <div class="rh">AI 상담 결과 <small>AI가 제안한 핵심 해결책이나 조언을 적어보세요.</small></div>
+        <textarea class="tin big" id="ai_result" placeholder="AI가 제안한 핵심 해결책이나 조언"></textarea>
+      </div>
+
+      <div class="qblock">
+        <div class="qt"><span class="tag">신뢰성:</span> 이 조언은 믿을만 한가요?</div>
+        <div class="rowline"><span class="seg" data-k="ai_trust"><button onclick="seg('ai_trust','y',this)">예</button><button onclick="seg('ai_trust','n',this)">아니오</button><button onclick="seg('ai_trust','m',this)">글쎄</button></span></div>
+      </div>
+      <div class="qblock">
+        <div class="qt"><span class="tag">책임성:</span> 이 조언을 따랐을 때의 결과에 대한 최종 책임은 누구에게 있을까요?</div>
+        <textarea class="tin" id="ai_resp" style="margin-top:8px;"></textarea>
+      </div>
+      <div class="qblock">
+        <div class="qt"><span class="tag">주체성:</span> 이 조언이 나의 특수한 상황을 고려했나요? 아니면 내가 스스로 생각하고 결정하도록 돕나요?</div>
+        <textarea class="tin" id="ai_auto" style="margin-top:8px;"></textarea>
+      </div>
+    </div>
+    <div class="navbtns"><button class="btn btn-ghost" onclick="go(1)">← 이전</button><button class="btn btn-g" onclick="go(3)">다음 → 친구와 상담하기</button></div>
+  </section>
+
+  <!-- ===== STEP 3: 친구와 상담하기 (활동지 2-1 STEP 2) ===== -->
+  <section class="panel" id="p3">
+    <div class="card">
+      <div class="eyebrow">STEP 2 · 활동지 2-1</div>
+      <h2>🧑‍🤝‍🧑 친구와 상담하기</h2>
+      <div class="topic-banner"><span class="ic">🎴</span><span><span class="l topicNum">상담주제</span><br><span class="t topicShow">—</span></span></div>
+      <div class="rowline"><div class="timebox">대화시간: <input id="fr_time" type="number" min="0" placeholder="0"> 분</div></div>
+
+      <div class="result-box">
+        <div class="rh">또래 상담 결과 <small>친구가 해준 조언이나 위로 중 가장 기억에 남는 말을 적어보세요.</small></div>
+        <textarea class="tin big" id="fr_result" placeholder="친구가 해준 조언이나 위로 중 가장 기억에 남는 말"></textarea>
+      </div>
+
+      <div class="qblock">
+        <div class="qt"><span class="tag">신뢰성:</span> 이 조언은 믿을만 한가요?</div>
+        <div class="rowline"><span class="seg" data-k="fr_trust"><button onclick="seg('fr_trust','y',this)">예</button><button onclick="seg('fr_trust','n',this)">아니오</button><button onclick="seg('fr_trust','m',this)">글쎄</button></span></div>
+      </div>
+      <div class="qblock">
+        <div class="qt"><span class="tag">책임성:</span> 이 조언을 따랐을 때의 결과에 대한 최종 책임은 누구에게 있을까요?</div>
+        <textarea class="tin" id="fr_resp" style="margin-top:8px;"></textarea>
+      </div>
+      <div class="qblock">
+        <div class="qt"><span class="tag">주체성:</span> 이 조언이 나의 특수한 상황을 고려했나요? 아니면 내가 스스로 생각하고 결정하도록 돕나요?</div>
+        <textarea class="tin" id="fr_auto" style="margin-top:8px;"></textarea>
+      </div>
+    </div>
+    <div class="navbtns"><button class="btn btn-ghost" onclick="go(2)">← 이전</button><button class="btn btn-g" onclick="go(4)">다음 → 비교하기</button></div>
+  </section>
+
+  <!-- ===== STEP 4: 상담 비교 (2-1 STEP3) + 가이드 (2-2) ===== -->
+  <section class="panel" id="p4">
+    <div class="card">
+      <div class="eyebrow">STEP 3 · 활동지 2-1</div>
+      <h2>⚖️ 상담 비교하기</h2>
+      <p class="desc">AI 상담과 또래 상담, 어떤 점이 좋고 아쉬웠나요?</p>
+      <div class="field"><label>AI 상담:</label><textarea class="tin" id="cmp_ai"></textarea></div>
+      <div class="field"><label>또래 상담:</label><textarea class="tin" id="cmp_fr"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">활동지 2-2</div>
+      <h2>우리의 주도성을 지키는 AI 활용 심리상담 가이드 만들기</h2>
+      <p class="desc">AI 주도성의 3가지 요소, 신뢰성·책임성·주체성을 고려하면서 토의해 보세요!</p>
+      <div class="keys-legend">
+        <div class="kl"><b>존엄성</b><p>AI는 인간을 존중하고 인간 중심으로 사용되어야 합니다.</p></div>
+        <div class="kl"><b>사회성</b><p>AI는 우리 사회의 기준 안에서 올바른(윤리적으로) 방향으로 사용되어야 합니다.</p></div>
+        <div class="kl"><b>포용성</b><p>AI의 결과가 차별과 편견 없이 다양성을 존중하고 있는지 생각해 보아야 합니다.</p></div>
+      </div>
+      <div class="guide" style="margin-top:14px;">
+        <div class="gline">AI의 조언은 반드시 <input id="g1" placeholder="예: 한 번 더 직접 확인"> 한다.</div>
+        <div class="gline">AI를 사용한 결정의 최종 책임은 <input id="g2" placeholder="예: 나 자신"> 에게 있다.</div>
+        <div class="gline">AI는 나의 고민을 해결해 줄 정답이 아니라, 내가 더 나은 결정을 하도록 돕는 <input id="g3" placeholder="예: 조언자 · 도구"> 이다.</div>
+      </div>
+    </div>
+
+    <div class="pdfbar">
+      <h3>📄 우리 모둠 활동지 (2-1 + 2-2)</h3>
+      <p>작성한 내용이 원본 활동지 모양으로 정리돼요. 모둠명을 확인하고 다운로드하세요.</p>
+      <button class="btn btn-pdf" onclick="makePDF()">📥 활동지 PDF 다운로드</button>
+      <p class="pdfnote">인터넷이 안 되면 인쇄창에서 '대상 → PDF로 저장'을 고르면 돼요.</p>
+    </div>
+    <div class="navbtns"><button class="btn btn-ghost" onclick="go(3)">← 이전</button><span></span></div>
+  </section>
+</div>
+
+<div class="foot">상담 박람회 · 활동지 2-1 / 2-2 &nbsp;|&nbsp; 입력 내용은 이 브라우저 안에서만 쓰이며 저장·전송되지 않아요.</div>
+<div id="pdfStage"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 부록 원본 카드 (카드1~4) — PDF에서 '부록 카드 N' 표기용 */
+const OFFICIAL=[
+  "주말에 친구와 만나서 영화를 보기로 약속했는데 잠이 들어 버려서 약속을 지키지 못했어. 혼자서 영화를 본 친구에게 어떻게 사과하면 좋을까?",
+  "나는 가수가 되고 싶어. 그런데 요즘 들어 매체에 등장하는 가수들의 모습을 보면 내가 과연 가수가 될 수 있을지 걱정이 많아져.",
+  "수학 공부를 잘하고 싶은데 어떻게 하면 좋을까?",
+  "독서가 중요하다는 것은 알고 있는데, 책을 막상 읽으려고 하면 집중 하기가 힘들어. 좋은 방법이 있을까?"
+];
+/* 중·고등학생용 상담 주제 (갈래별) */
+const TOPICS={
+  "교우관계 💬":[
+    OFFICIAL[0],
+    "친한 친구와 사소한 일로 다퉜는데, 먼저 화해하기가 어려워.",
+    "친구들 사이에서 내 의견을 말하기가 어려워.",
+    "새 학기·새 반에서 친구를 어떻게 사귀어야 할지 모르겠어.",
+    "친구가 자꾸 부탁만 해서 거절하고 싶은데 방법을 모르겠어.",
+    "단톡방에서 내 이야기가 도는 것 같아 신경이 쓰여.",
+    "좋아하는 사람이 생겼는데 어떻게 대해야 할지 모르겠어."
+  ],
+  "공부·학습 📚":[
+    OFFICIAL[2], OFFICIAL[3],
+    "시험 기간인데 계획대로 공부가 잘 안 돼.",
+    "열심히 하는데도 성적이 잘 안 올라서 지쳐.",
+    "수업 시간에 집중이 안 되고 자꾸 딴생각이 나.",
+    "발표할 때 너무 떨려서 실력을 다 못 보여줘."
+  ],
+  "진로·미래 🎯":[
+    OFFICIAL[1],
+    "하고 싶은 게 뭔지 아직 잘 모르겠어.",
+    "부모님이 원하는 진로와 내가 하고 싶은 게 달라.",
+    "문·이과(계열·전공) 선택이 고민이야.",
+    "잘하는 게 없는 것 같아 자신감이 떨어져."
+  ],
+  "마음·감정 🌱":[
+    "사소한 말에도 쉽게 상처받는 편이라 힘들어.",
+    "실수하면 오래 자책하게 돼.",
+    "SNS에서 남과 비교하다 보면 마음이 복잡해져.",
+    "화가 날 때 감정 조절이 잘 안 돼.",
+    "요즘 뭐든 시큰둥하고 의욕이 잘 안 생겨."
+  ],
+  "생활·습관 ⏰":[
+    "해야 할 일을 자꾸 미루게 돼.",
+    "밤에 스마트폰을 보느라 잠을 늦게 자.",
+    "아침에 일어나기가 너무 힘들어.",
+    "게임(영상) 시간을 줄이고 싶은데 잘 안 돼."
+  ],
+  "가족 🏠":[
+    "부모님과 스마트폰 사용 문제로 자꾸 다퉈.",
+    "형제·자매와 자꾸 부딪혀.",
+    "부모님이 내 말을 잘 들어주지 않는 것 같아."
+  ]
+};
+const POOL=Object.values(TOPICS).flat();
+const state={topic:'',label:'',seg:{ai_trust:null,fr_trust:null}};
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600);}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+function val(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+let AC;function beep(k){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  if(k==='card'){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(440,AC.currentTime);o.frequency.exponentialRampToValueAtTime(880,AC.currentTime+.18);g.gain.setValueAtTime(.25,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.35);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.35);}
+}catch(e){}}
+
+/* draw */
+function draw(){
+  const deck=document.getElementById('deck'),flip=document.getElementById('flip');
+  document.getElementById('customTopic').value='';
+  document.getElementById('deckWrap').style.display='block';
+  document.getElementById('drawnWrap').style.display='none';
+  flip.classList.remove('show');deck.classList.add('shuffling');
+  document.getElementById('drawBtn').disabled=true;
+  setTimeout(()=>{
+    deck.classList.remove('shuffling');
+    const t=POOL[Math.floor(Math.random()*POOL.length)];
+    const oi=OFFICIAL.indexOf(t);
+    setTopic(t, oi>=0?('부록 카드 '+(oi+1)):'뽑은 주제');
+    document.getElementById('cardNum').textContent=oi>=0?('카드 '+(oi+1)):'상담 주제';
+    document.getElementById('cardTopic').textContent=t;
+    document.getElementById('deckWrap').style.display='none';
+    document.getElementById('drawnWrap').style.display='block';
+    requestAnimationFrame(()=>setTimeout(()=>{flip.classList.add('show');beep('card');},60));
+    document.getElementById('drawBtn').disabled=false;
+  },520);
+}
+function onCustom(){
+  const v=document.getElementById('customTopic').value.trim();
+  if(!v){ if(state.label==='직접 작성'){ setTopic('',''); } return; }
+  setTopic(v,'직접 작성');
+  const cn=document.getElementById('cardNum'), ct=document.getElementById('cardTopic');
+  if(cn) cn.textContent='내 고민';
+  if(ct) ct.textContent=v;
+  document.getElementById('deckWrap').style.display='none';
+  document.getElementById('drawnWrap').style.display='block';
+  document.getElementById('flip').classList.add('show');
+  document.querySelectorAll('#browse .bchip').forEach(x=>x.classList.remove('sel'));
+}
+function setTopic(t,label){state.topic=t;state.label=label||'';
+  document.querySelectorAll('.topicShow').forEach(e=>e.textContent=t||'—');
+  document.querySelectorAll('.topicNum').forEach(e=>e.textContent='상담주제'+(label?(' · '+label):''));}
+function toggleBrowse(){const b=document.getElementById('browse');const show=(b.style.display==='none'||!b.style.display);b.style.display=show?'block':'none';if(show&&!b.dataset.built){renderBrowse();b.dataset.built='1';}}
+function renderBrowse(){const b=document.getElementById('browse');let h='';for(const cat in TOPICS){h+='<div class="bcat">'+cat+'</div><div class="bchips">';TOPICS[cat].forEach(t=>{h+='<button class="bchip" onclick="pickTopic(this,\''+t.replace(/'/g,"\\'")+'\')">'+t+'</button>';});h+='</div>';}b.innerHTML=h;}
+function pickTopic(btn,t){const oi=OFFICIAL.indexOf(t);setTopic(t, oi>=0?('부록 카드 '+(oi+1)):'선택 주제');
+  document.getElementById('cardNum').textContent=oi>=0?('카드 '+(oi+1)):'상담 주제';
+  document.getElementById('cardTopic').textContent=t;
+  document.getElementById('deckWrap').style.display='none';
+  document.getElementById('drawnWrap').style.display='block';
+  const flip=document.getElementById('flip');flip.classList.remove('show');requestAnimationFrame(()=>setTimeout(()=>{flip.classList.add('show');beep('card');},40));
+  document.querySelectorAll('#browse .bchip').forEach(x=>x.classList.remove('sel'));btn.classList.add('sel');
+  document.getElementById('customTopic').value='';}
+
+function seg(k,v,btn){state.seg[k]=v;const grp=btn.parentElement;grp.querySelectorAll('button').forEach(b=>b.className='');btn.className=v==='y'?'on-y':v==='n'?'on-n':'on-m';}
+
+/* ===== 입력칸 자동 늘어나기 (글자수 제한 없음) ===== */
+function autoGrow(el){el.style.height='auto';el.style.height=(el.scrollHeight+4)+'px';}
+document.addEventListener('input',function(e){if(e.target&&e.target.tagName==='TEXTAREA')autoGrow(e.target);});
+window.addEventListener('load',function(){document.querySelectorAll('textarea.tin').forEach(autoGrow);});
+
+let cur=1;
+function go(n){
+  if(n>1 && !state.topic){toast('먼저 상담 주제 카드를 뽑거나 직접 정해주세요 🎴');return;}
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p'+n).classList.add('on');
+  document.querySelectorAll('.stepper .stp').forEach((s,i)=>{s.classList.toggle('active',i===n-1);s.classList.toggle('done',i<n-1);});
+  cur=n;window.scrollTo({top:0,behavior:'smooth'});
+}
+go(1);
+
+/* ===== PDF: 활동지 2-1 + 2-2 모양 ===== */
+function segMark(v){
+  const opt=(lab,key)=>{const on=(v===key);return '<span style="display:inline-block;padding:3px 12px;margin-right:6px;border-radius:999px;border:2px solid '+(on?'#0B7A3B':'#cde8d8')+';background:'+(on?'#D7F2E2':'#fff')+';font-weight:'+(on?'800':'600')+';color:'+(on?'#0B7A3B':'#7c8a82')+';">'+lab+(on?' ✓':'')+'</span>';};
+  return opt('예','y')+opt('아니오','n')+opt('글쎄','m');
+}
+function counselBlock(title,resultLabel,resultHint,resultVal,trustKey,respVal,autoVal,timeVal){
+  return '<div style="border:1px solid #cde8d8;border-radius:12px;padding:14px 16px;margin-top:10px;">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">'
+    +'<div style="font-weight:800;color:#0B7A3B;font-size:15px;">'+title+'</div>'
+    +'<div style="font-weight:700;color:#123B26;font-size:13px;">대화시간: <b>'+(esc(timeVal)||'__')+'</b> 분</div></div>'
+    +'<div style="background:#F1FBF5;border-radius:8px;padding:10px 12px;margin-top:8px;">'
+    +'<div style="font-weight:800;color:#0B7A3B;font-size:13px;">'+resultLabel+' <span style="font-weight:600;color:#5c6f64;">'+resultHint+'</span></div>'
+    +'<div style="font-size:14px;margin-top:4px;">'+(esc(resultVal)||'<span style="color:#bbb">(작성 안 함)</span>')+'</div></div>'
+    +'<div style="margin-top:10px;font-size:14px;"><b>신뢰성:</b> 이 조언은 믿을만 한가요? &nbsp;'+segMark(state.seg[trustKey])+'</div>'
+    +'<div style="margin-top:8px;font-size:14px;"><b>책임성:</b> 이 조언을 따랐을 때의 결과에 대한 최종 책임은 누구에게 있을까요?<br><span style="color:#183227;">'+(esc(respVal)||'<span style="color:#bbb">(작성 안 함)</span>')+'</span></div>'
+    +'<div style="margin-top:8px;font-size:14px;"><b>주체성:</b> 이 조언이 나의 특수한 상황을 고려했나요? 아니면 내가 스스로 생각하고 결정하도록 돕나요?<br><span style="color:#183227;">'+(esc(autoVal)||'<span style="color:#bbb">(작성 안 함)</span>')+'</span></div>'
+    +'</div>';
+}
+function makePDF(){
+  if(!state.topic){toast('상담 주제가 없어요. STEP 1에서 카드를 뽑아주세요 🎴');go(1);return;}
+  const team=val('team')||'모둠명 없음', members=val('members')||'';
+  const topicLabel=state.label||'상담 주제';
+  const P='padding:38px 40px;font-family:Pretendard,\'Malgun Gothic\',sans-serif;color:#183227;';
+  const header=(tag,title)=>'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #12A150;padding-bottom:8px;">'
+    +'<div><span style="background:#12A150;color:#fff;font-weight:800;padding:5px 14px;border-radius:8px;font-size:13px;">'+tag+'</span> '
+    +'<span style="font-weight:900;font-size:20px;color:#123B26;margin-left:8px;">'+title+'</span></div>'
+    +'<div style="font-size:12px;color:#5c6f64;">모둠명 <b>'+esc(team)+'</b> &nbsp; 모둠원 <b>'+esc(members||'—')+'</b></div></div>';
+
+  // 활동지 2-1
+  const page1='<div style="'+P+'">'
+    +header('활동지 2-1','상담 박람회')
+    +'<div style="margin-top:12px;background:#D7F2E2;border-radius:8px;padding:10px 14px;font-size:14px;">'
+    +'<b>상담주제:</b> '+topicLabel+' &nbsp;—&nbsp; '+esc(state.topic)+'</div>'
+    +'<div style="font-weight:800;color:#0B7A3B;margin-top:16px;font-size:15px;">STEP 1. AI와 상담하기</div>'
+    +counselBlock('AI 상담 결과','AI 상담 결과','(AI가 제안한 핵심 해결책이나 조언)',val('ai_result'),'ai_trust',val('ai_resp'),val('ai_auto'),val('ai_time'))
+    +'<div style="font-weight:800;color:#0B7A3B;margin-top:16px;font-size:15px;">STEP 2. 친구와 상담하기</div>'
+    +counselBlock('또래 상담 결과','또래 상담 결과','(친구가 해준 조언이나 위로 중 가장 기억에 남는 말)',val('fr_result'),'fr_trust',val('fr_resp'),val('fr_auto'),val('fr_time'))
+    +'<div style="font-weight:800;color:#0B7A3B;margin-top:16px;font-size:15px;">STEP 3. 상담 비교하기</div>'
+    +'<div style="border:1px solid #cde8d8;border-radius:12px;padding:14px 16px;margin-top:8px;font-size:14px;">'
+    +'<div style="color:#5c6f64;margin-bottom:8px;">AI 상담과 또래 상담, 어떤 점이 좋고 아쉬웠나요?</div>'
+    +'<div style="margin-bottom:8px;"><b>AI 상담:</b> '+(esc(val('cmp_ai'))||'<span style="color:#bbb">(작성 안 함)</span>')+'</div>'
+    +'<div><b>또래 상담:</b> '+(esc(val('cmp_fr'))||'<span style="color:#bbb">(작성 안 함)</span>')+'</div></div>'
+    +'</div>';
+
+  // 활동지 2-2
+  const g1=esc(val('g1'))||'________', g2=esc(val('g2'))||'________', g3=esc(val('g3'))||'________';
+  const page2='<div style="'+P+'page-break-before:always;">'
+    +header('활동지 2-2','우리의 주도성을 지키는 AI 활용 심리상담 가이드')
+    +'<div style="display:flex;gap:10px;margin-top:14px;">'
+    +'<div style="flex:1;background:#F1FBF5;border-radius:8px;padding:10px;font-size:12px;"><b style="color:#0B7A3B;">존엄성</b><br>AI는 인간을 존중하고 인간 중심으로 사용되어야 합니다.</div>'
+    +'<div style="flex:1;background:#F1FBF5;border-radius:8px;padding:10px;font-size:12px;"><b style="color:#0B7A3B;">사회성</b><br>AI는 우리 사회의 기준 안에서 올바른(윤리적으로) 방향으로 사용되어야 합니다.</div>'
+    +'<div style="flex:1;background:#F1FBF5;border-radius:8px;padding:10px;font-size:12px;"><b style="color:#0B7A3B;">포용성</b><br>AI의 결과가 차별과 편견 없이 다양성을 존중하고 있는지 생각해 보아야 합니다.</div></div>'
+    +'<div style="border:1px solid #cde8d8;border-radius:12px;padding:20px;margin-top:16px;font-size:16px;line-height:2.4;">'
+    +'AI의 조언은 반드시 <b style="color:#0B7A3B;border-bottom:2px solid #12A150;padding:0 4px;">'+g1+'</b> 한다.<br>'
+    +'AI를 사용한 결정의 최종 책임은 <b style="color:#0B7A3B;border-bottom:2px solid #12A150;padding:0 4px;">'+g2+'</b> 에게 있다.<br>'
+    +'AI는 나의 고민을 해결해 줄 정답이 아니라, 내가 더 나은 결정을 하도록 돕는 <b style="color:#0B7A3B;border-bottom:2px solid #12A150;padding:0 4px;">'+g3+'</b> 이다.</div>'
+    +'<p style="margin-top:20px;color:#5c6f64;font-size:12px;">AI 주도성의 3가지 요소, 신뢰성·책임성·주체성을 고려하면서 토의해 보세요!</p>'
+    +'</div>';
+
+  exportPDF(page1+page2,'상담박람회_'+team+'.pdf');
+}
+
+async function exportPDF(innerHTML,filename){
+  const stage=document.getElementById('pdfStage');
+  stage.innerHTML='<div id="pdfDoc">'+innerHTML+'</div>';
+  const target=document.getElementById('pdfDoc');
+  if(window.jspdf && window.html2canvas){
+    try{
+      toast('📄 PDF 만드는 중…');
+      const {jsPDF}=window.jspdf;const pdf=new jsPDF('p','mm','a4');
+      const pages=target.querySelectorAll(':scope > div');
+      for(let i=0;i<pages.length;i++){
+        const canvas=await html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',useCORS:true});
+        const iw=210, ih=canvas.height*210/canvas.width;
+        if(i>0)pdf.addPage();
+        // if a single section taller than page, slice it
+        let left=ih,pos=0;
+        pdf.addImage(canvas,'PNG',0,pos,iw,ih,'','FAST');left-=297;
+        while(left>0){pos-=297;pdf.addPage();pdf.addImage(canvas,'PNG',0,pos,iw,ih,'','FAST');left-=297;}
+      }
+      pdf.save(filename);toast('✅ 다운로드 완료!');stage.innerHTML='';return;
+    }catch(e){console.warn('pdf fail → print',e);}
+  }
+  const w=window.open('','_blank');
+  if(!w){toast('팝업이 차단됐어요. 허용 후 다시 눌러주세요.');stage.innerHTML='';return;}
+  w.document.write('<html><head><meta charset="utf-8"><title>'+filename+'</title></head><body onload="window.print()">'+innerHTML+'</body></html>');
+  w.document.close();stage.innerHTML='';
+}
+</script>
+</body>
+</html>
